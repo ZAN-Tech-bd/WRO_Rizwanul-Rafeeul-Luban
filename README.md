@@ -100,6 +100,19 @@ are in [`assets/narration_voice/`](assets/narration_voice/).
 
 ---
 
+### Artifact effect panels
+
+These illustrated panels present Bangladeshi art, craft and cultural traditions as part of the
+museum display.
+
+<table>
+<tr><td align="center" valign="top"><img src="assets/Art%20Effect/terracotta-plaques.png" width="420" alt="Terracotta Plaques exhibit panel"><br><sub>Terracotta Plaques</sub></td><td align="center" valign="top"><img src="assets/Art%20Effect/traditional-wooden-boats.png" width="420" alt="Traditional Wooden Boats exhibit panel"><br><sub>Traditional Wooden Boats</sub></td></tr>
+<tr><td align="center" valign="top"><img src="assets/Art%20Effect/rickshaw-art.png" width="420" alt="Rickshaw Art exhibit panel"><br><sub>Rickshaw Art</sub></td><td align="center" valign="top"><img src="assets/Art%20Effect/traditional-brassware.png" width="420" alt="Traditional Brassware exhibit panel"><br><sub>Traditional Brassware</sub></td></tr>
+<tr><td align="center" valign="top"><img src="assets/Art%20Effect/bamboo-flute.png" width="420" alt="Bamboo Flute exhibit panel"><br><sub>Bamboo Flute</sub></td><td align="center" valign="top"><img src="assets/Art%20Effect/bamboo-cane-baskets.png" width="420" alt="Bamboo and Cane Baskets exhibit panel"><br><sub>Bamboo &amp; Cane Baskets</sub></td></tr>
+</table>
+
+---
+
 ## 5. How it works
 
 ```
