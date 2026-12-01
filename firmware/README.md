@@ -23,9 +23,11 @@ power details.
 - The robot and Hub use [ESP-NOW channel 1](common/MuseumProtocol.h).
   The robot sends station and motion updates on change and once per second.
   Station 0 clears the visitor stop. The Hub sends emergency and mute state.
-  An emergency keeps a parked robot parked. An active tour follows its exit
-  handling, with IR obstacle stopping still in effect. Clearing the alarm
-  parks the robot.
+  The START RFID arms emergency handling. A Hub alarm before START leaves the
+  robot parked and silent. During an armed tour, the robot repeats `0010.mp3`
+  and heads toward Bamboo basket, subject to IR obstacle stopping. The basket card
+  stops the motors immediately. Audio stops five seconds later. Resume with
+  the START card after the Hub alarm clears.
 - After two seconds of station narration, the robot sends one
   `SHOOT <station>\n` at 9600 baud, 8N1. The signal runs **robot GPIO18 →
   robot J8.3 → camera GPIO13**, with a common ground. The separate intro and

@@ -49,11 +49,11 @@ QueueHandle_t espnowQ = nullptr;
 
 // ESP-NOW outbox bookkeeping. Everything is transmitted from Core 1 (loop), so
 // there is exactly one sender task; Core 0 web handlers and the button only
-// raise gEmergencyDirty / gMuteDirty. Declared up here because processMessage()
+// raise gEmergencyDirty / gAudioDirty. Declared up here because processMessage()
 // sets it.
 uint16_t      gEspnowSeq      = 0;
 volatile bool gEmergencyDirty = true;   // true -> announce on the very first loop
-volatile bool gMuteDirty      = true;   // same for the narration mute switch
+volatile bool gAudioDirty     = true;   // same for mute + audio-language switches
 
 // JPEG uploads must never pass through Arduino String: JPEG data contains
 // embedded NUL bytes. WebServer's multipart HTTPUpload callback delivers each
@@ -235,13 +235,17 @@ void broadcastEmergency(bool on) {
                reinterpret_cast<const uint8_t*>(&m), sizeof(m));
 }
 
-// The dashboard's mute switch. The robot answers this by dropping the DFPlayer
-// to volume 0 -- it keeps narrating on schedule, silently, so the tour timing
-// and the rail restarts are exactly the same as unmuted.
-void broadcastMute(bool muted) {
+// The dashboard's audio switches ride one MSG_AUDIO message: bit 5 is the
+// narration mute, bit 6 selects the Bangla SD-card track table. The robot
+// answers the mute by dropping the DFPlayer to volume 0 -- it keeps narrating
+// on schedule, silently, so the tour timing and the rail restarts are exactly
+// the same as unmuted. The language bit makes the robot start localized tracks
+// (SD base + 10) from the next card onward.
+void broadcastAudioControls(bool muted, bool bangla) {
   museum::MuseumMessage m = museum::makeMessage(museum::MSG_AUDIO, HUB_NODE_ID);
   m.flags    = museum::FLAG_DEVICE_ONLINE;
   if (muted) m.flags |= museum::FLAG_AUDIO_MUTED;
+  if (bangla) m.flags |= museum::FLAG_AUDIO_BANGLA;
   m.sequence = ++gEspnowSeq;
   m.uptimeMs = millis();
   museum::finalizeMessage(m);   // fields changed since makeMessage: re-checksum
@@ -257,9 +261,9 @@ void broadcastMute(bool muted) {
 // EMERGENCY_BURST_COUNT times, because one lost broadcast would otherwise leave
 // the robot touring for up to EMERGENCY_BROADCAST_MS after the button is hit.
 //
-// The emergency and the mute are both latched booleans the Hub owns and other
-// nodes merely adopt, so they share this one delivery rule; each keeps its own
-// timer state below.
+// The emergency, the mute and the audio language are all latched values the
+// Hub owns and other nodes merely adopt, so they share this one delivery rule;
+// each keeps its own timer state below.
 struct LatchedBroadcast {
   uint32_t lastSend  = 0;
   uint8_t  burstLeft = 0;
@@ -292,16 +296,17 @@ void pumpEmergencyBroadcast() {
   broadcastEmergency(on);
 }
 
-void pumpMuteBroadcast() {
+void pumpAudioBroadcast() {
   static LatchedBroadcast tx;
   const uint32_t now = millis();
-  if (!dueForBroadcast(tx, gMuteDirty, now)) return;
+  if (!dueForBroadcast(tx, gAudioDirty, now)) return;
 
   stateLock();
-  const bool muted = gState.audioMuted;
+  const bool muted  = gState.audioMuted;
+  const bool bangla = gState.audioBangla;
   stateUnlock();
 
-  broadcastMute(muted);
+  broadcastAudioControls(muted, bangla);
 }
 
 // =====================================================================
@@ -407,6 +412,7 @@ String stateJson() {
   s += "\",\"status\":\""; s += (gState.robotMoving ? "moving" : "narrating"); s += "\"}";
   s += ",\"emergency\":"; s += (gState.emergency ? "true" : "false");
   s += ",\"muted\":"; s += (gState.audioMuted ? "true" : "false");
+  s += ",\"bangla\":"; s += (gState.audioBangla ? "true" : "false");
   s += ",\"approved\":"; s += gState.approvedCount;
   s += ",\"pending\":"; s += pendingCountLocked();
   s += ",\"health\":[";
@@ -525,9 +531,19 @@ void handleAudioMute() {
   stateLock(); gState.audioMuted = (on != 0); stateUnlock();
   // Core 1 does the actual ESP-NOW send on its next pass (~5 ms) so all
   // transmits stay on one task.
-  gMuteDirty = true;
+  gAudioDirty = true;
   server.send(200, "application/json",
               String("{\"ok\":true,\"muted\":") + (on ? "true" : "false") + "}");
+}
+// POST /api/audio/lang?on=1 -> Bangla narration table (SD base track + 10);
+// on=0 -> the English base table. Same broadcast rule as the mute: set the
+// dirty flag unconditionally so a re-press re-announces the latched state.
+void handleAudioLang() {
+  int on = server.arg("on").toInt();
+  stateLock(); gState.audioBangla = (on != 0); stateUnlock();
+  gAudioDirty = true;
+  server.send(200, "application/json",
+              String("{\"ok\":true,\"bangla\":") + (on ? "true" : "false") + "}");
 }
 void handleAdvance() {  // test button: nudge the mock robot to the next station
   stateLock();
@@ -1164,6 +1180,7 @@ void publishDiagnostics() {
   }
   const bool moving = gState.robotMoving;
   const bool muted = gState.audioMuted;
+  const bool bangla = gState.audioBangla;
   const uint16_t imageSeq = gState.imageSeq;
   const uint8_t imageStation = gState.imageStation;
   stateUnlock();
@@ -1173,13 +1190,13 @@ void publishDiagnostics() {
   snprintf(line, sizeof(line),
            "NOV_HUB boot=%08lx slot=%s build=%02x%02x%02x%02x up_ms=%lu "
            "ap=%s clients=%u espnow=%s button=%s emergency=%s robot=%s moving=%u "
-           "muted=%u leds=%u gpio=%u led_tx=rmt sensors=%u_wired heap=%u photo=%u/%u",
+           "muted=%u lang=%s leds=%u gpio=%u led_tx=rmt sensors=%u_wired heap=%u photo=%u/%u",
            static_cast<unsigned long>(bootId), app ? app->label : "unknown",
            unsigned(build[0]), unsigned(build[1]), unsigned(build[2]), unsigned(build[3]),
            static_cast<unsigned long>(now), hubApReady ? "ready" : "failed",
            unsigned(WiFi.softAPgetStationNum()), hubEspNowReady ? "ready" : "failed",
            debouncedState ? "pressed" : "released", alarmActive ? "on" : "off",
-           station[0] ? station : "idle", unsigned(moving), unsigned(muted),
+           station[0] ? station : "idle", unsigned(moving), unsigned(muted), bangla ? "bn" : "en",
            unsigned(LED_CHAIN_LENGTH), unsigned(NEOPIXEL_PIN), unsigned(REAL_STATION_COUNT),
            unsigned(ESP.getFreeHeap()), unsigned(imageSeq), unsigned(imageStation));
   char gasStatus[STATION_COUNT + 1] = {};
@@ -1293,6 +1310,7 @@ void setup() {
   server.on("/api/deny",           HTTP_POST, handleDeny);
   server.on("/api/emergency",      HTTP_POST, handleEmergency);
   server.on("/api/audio/mute",     HTTP_POST, handleAudioMute);
+  server.on("/api/audio/lang",     HTTP_POST, handleAudioLang);
   server.on("/api/robot/advance",  HTTP_POST, handleAdvance);
   server.on("/api/image",          HTTP_GET,  handleImageGet);
   server.on("/api/gallery",        HTTP_GET,  handleGallery);
@@ -1343,7 +1361,7 @@ void loop() {  // Core 1
   // After processMessage and the button: an emergency raised by either is
   // relayed to the robot on this same pass.
   pumpEmergencyBroadcast();
-  pumpMuteBroadcast();
+  pumpAudioBroadcast();
 
   sensorsUpdate();
 

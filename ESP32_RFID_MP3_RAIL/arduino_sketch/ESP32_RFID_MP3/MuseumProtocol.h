@@ -35,6 +35,7 @@ enum MessageFlag : uint8_t {
   FLAG_DEVICE_ONLINE = 1 << 3,
   FLAG_ROBOT_MOVING = 1 << 4,
   FLAG_AUDIO_MUTED = 1 << 5,      // MSG_AUDIO: narration volume forced to 0
+  FLAG_AUDIO_BANGLA = 1 << 6,     // MSG_AUDIO: Bangla narration -> SD base track + 10
 };
 
 // Fixed-width integers (no float) so every ESP32 agrees on the layout.

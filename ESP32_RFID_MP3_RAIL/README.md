@@ -4,12 +4,37 @@ The default PlatformIO environment is `robot_s3`. It uses the supplied
 L298N, RC522, DFPlayer and IR sketch for the YD-ESP32-S3 N16R8 carrier.
 The legacy ESP32 and Nano firmware is available with `-e esp32dev`.
 
-The S3 build keeps tracks 0001–0006 for stations S1–S6, track 0008 for
-the separate intro card, and track 0009 for the obstacle prompt. Jamdani
-is reserved. The robot reports its station and motion over ESP-NOW on
-channel 1 and accepts the Hub's emergency and mute commands. A station
-photo is triggered after two seconds of narration via GPIO18 → J8.3 →
-ESP-CAM GPIO13 at 9600 baud.
+The S3 build plays English narration from the base SD-card table: tracks
+0001–0006 for stations S1–S6, track 0008 for the separate intro card, and
+track 0009 for the obstacle prompt. Jamdani is reserved. The robot reports
+its station and motion over ESP-NOW on channel 1 and accepts the Hub's
+emergency, mute, and audio-language commands. A station photo is triggered
+after two seconds of narration via GPIO18 → J8.3 → ESP-CAM GPIO13 at 9600
+baud.
+
+Bilingual track tables. The Hub dashboard's audio-language switch rides the
+ESP-NOW `MSG_AUDIO` message (`FLAG_AUDIO_BANGLA`). With English selected the
+robot uses the base table; with Bangla selected every localized cue plays
+from base + 10 on the same card:
+
+| Cue | English | Bangla |
+|---|---|---|
+| Stations S1–S6 | `0001`–`0006` | `0011`–`0016` |
+| Intro (START card `83 54 6A 28`) | `0008` | `0018` |
+| Obstacle prompt | `0009` | `0019` |
+| Emergency announcement | `0010` | `0020` |
+
+The language switch takes effect from the next started track; a clip already
+playing finishes in the language it started with.
+
+The START RFID arms emergency handling for the tour. An alarm before START
+leaves a parked robot silent. During an armed tour, a Hub emergency cancels
+pending photos, repeats `MP3/0010.mp3` even with narration muted, and sends the
+robot toward Bamboo basket (S6, `94 58 1A B3`). The
+obstacle sensor can pause travel while the emergency audio continues. The
+basket card stops the motors immediately, and the audio ends five seconds
+later. The robot then waits for the START card (`83 54 6A 28`) after the Hub
+alarm clears.
 
 Use USB for the first flash. Subsequent updates use the signed Bluetooth
 service `MuseumRobot-BLE-OTA` while the robot is parked. Keep the project's
@@ -26,6 +51,13 @@ python3 firmware/NOV_HUB/tools/hub_ble.py --address ROBOT_BLE_ADDRESS flash \
 Build `de53b55a` was installed over USB on ESP32-S3 MAC `7C:E8:B1:AB:2D:E4`.
 A signed update over `7C:E8:B1:AB:2D:E5` then verified a boot from `app1`
 with the robot parked and ESP-NOW ready.
+
+On 2026-11-24 the emergency update `b2305e48` booted from `app0` after a signed
+BLE update. The robot reported idle with ESP-NOW ready. The emergency sequence
+passed a host test and still needs a powered track test.
+
+The START guard follow-up `b0d01741` booted from `app1` after signed BLE OTA.
+Bluetooth diagnostics confirmed `tour=0`, `evac=none` and `track=0` at idle.
 
 # Legacy ESP32 RFID, DFPlayer and Nano rail controller
 

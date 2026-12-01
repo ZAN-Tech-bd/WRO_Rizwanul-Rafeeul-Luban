@@ -8,7 +8,7 @@ const Hub = (() => {
     window.dispatchEvent(new Event('novhub:change'));
   }
   const profile = { name: 'NOV_HUB', stationCount: 6, realStations: 6, simulatedStations: 0, gasCalibrated: false };
-  const empty = { profile, robot: { station: '', status: '' }, emergency: false, muted: false, approved: 0, pending: 0, health: [], sensors: [], requests: [], image: { bytes: 0, station: '', seq: 0 } };
+  const empty = { profile, robot: { station: '', status: '' }, emergency: false, muted: false, bangla: false, approved: 0, pending: 0, health: [], sensors: [], requests: [], image: { bytes: 0, station: '', seq: 0 } };
   let cache = { ...empty, connection: { mode: REAL ? 'hub' : 'preview', status: REAL ? 'connecting' : 'preview', lastSeen: null } };
   const subscribers = new Set();
   let started = false, polling = false;
@@ -39,7 +39,7 @@ const Hub = (() => {
   function mockState() {
     const requests = read('requests', []);
     return { ...empty, requests, approved: requests.filter(r => r.status === 'approved').length, pending: requests.filter(r => r.status === 'pending').length,
-      robot: read('robot', { station: 'terracotta', status: 'narrating' }), emergency: read('emergency', false), muted: read('muted', false),
+      robot: read('robot', { station: 'terracotta', status: 'narrating' }), emergency: read('emergency', false), muted: read('muted', false), bangla: read('bangla', false),
       health: ARTIFACTS.map((a, i) => ({ id: a.id, temp: a.simulated ? 27 + i * .3 : null, hum: a.simulated ? 57 + i : null, gas: a.simulated ? 1800 + i * 63 : null, gasOk: null,
         derived: a.simulated, simulated: a.simulated, source: a.simulated ? 'simulated' : 'real', thSource: a.simulated ? 'simulated' : 'unavailable', gasSource: a.simulated ? 'simulated' : 'unavailable', prox: a.simulated ? false : null, proxShared: !a.simulated })),
       sensors: mockSensors(), connection: { mode: 'preview', status: 'preview', lastSeen: null }
@@ -79,6 +79,7 @@ const Hub = (() => {
   }
   async function setEmergency(on) { if (REAL) return command('/api/emergency?on=' + (on ? 1 : 0)); write('emergency', !!on); }
   async function setMute(on) { if (REAL) return command('/api/audio/mute?on=' + (on ? 1 : 0)); write('muted', !!on); }
+  async function setLang(on) { if (REAL) return command('/api/audio/lang?on=' + (on ? 1 : 0)); write('bangla', !!on); }
   async function advanceRobot() {
     if (REAL) return command('/api/robot/advance');
     const index = ARTIFACTS.findIndex(a => a.id === read('robot', { station: 'terracotta' }).station);
@@ -90,6 +91,6 @@ const Hub = (() => {
   async function clearGallery() { if (REAL) return command('/api/gallery/clear'); }
   return { isReal: REAL, subscribe, getState: () => cache, retry: () => REAL ? pollReal() : pollMock(),
     listPending: () => cache.requests.filter(r => r.status === 'pending'), countApproved: () => cache.approved, countPending: () => cache.pending,
-    requestCheckIn, getRequest, approve: id => decide(id, 'approved'), deny: id => decide(id, 'denied'), setEmergency, setMute, advanceRobot, getGallery, clearGallery,
+    requestCheckIn, getRequest, approve: id => decide(id, 'approved'), deny: id => decide(id, 'denied'), setEmergency, setMute, setLang, advanceRobot, getGallery, clearGallery,
     photoUrl: seq => '/api/image?seq=' + encodeURIComponent(seq) };
 })();

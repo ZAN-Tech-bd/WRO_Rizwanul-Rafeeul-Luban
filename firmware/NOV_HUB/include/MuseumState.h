@@ -72,6 +72,10 @@ struct MuseumState {
   // re-broadcast, so the Hub -- not the robot -- is the source of truth: a robot
   // that reboots mid-tour comes back muted if that is still the admin's choice.
   bool     audioMuted    = false;
+  // Admin dashboard audio-language switch. Latched and re-broadcast exactly
+  // like the mute: set = the robot plays the Bangla SD-card track table
+  // (base + 10), clear = the English base table.
+  bool     audioBangla   = false;
 
   HealthRow   health[STATION_COUNT];
   uint8_t     healthCount = 0;

@@ -93,6 +93,8 @@
     $('pendingNum').textContent = state.pending;
     $('muteBtn').textContent = t(state.muted ? 'muteOn' : 'muteOff');
     $('muteBtn').setAttribute('aria-pressed', String(!!state.muted));
+    $('langBtn').textContent = t(state.bangla ? 'langOn' : 'langOff');
+    $('langBtn').setAttribute('aria-pressed', String(!!state.bangla));
     $('emergBtn').textContent = t(state.emergency ? 'emergencyOn' : 'emergencyOff');
     $('emergBtn').setAttribute('aria-pressed', String(!!state.emergency));
     $('emergBtn').classList.toggle('is-active', !!state.emergency);
@@ -170,6 +172,7 @@
       run(button, () => button.dataset.action === 'approve' ? Hub.approve(button.dataset.request) : Hub.deny(button.dataset.request));
     });
     $('muteBtn').addEventListener('click', event => run(event.currentTarget, () => Hub.setMute(!state.muted)));
+    $('langBtn').addEventListener('click', event => run(event.currentTarget, () => Hub.setLang(!state.bangla)));
     $('emergBtn').addEventListener('click', event => run(event.currentTarget, () => Hub.setEmergency(!state.emergency)));
     $('advanceBtn').addEventListener('click', event => run(event.currentTarget, Hub.advanceRobot));
     document.addEventListener('langchange', () => { if (actionKey) $('actionStatus').textContent = t(actionKey); galleryRender(); });

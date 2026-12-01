@@ -75,6 +75,7 @@ const TEXT = {
   approve: ['Approve entry', 'প্রবেশ অনুমোদন'], deny: ['Deny entry', 'প্রবেশ প্রত্যাখ্যান'], requestId: ['Request', 'অনুরোধ'],
   robotStatus: ['Robot & safety', 'রোবট ও নিরাপত্তা'], advance: ['Advance robot (test)', 'রোবট এগিয়ে নিন (পরীক্ষা)'],
   muteOn: ['Unmute robot', 'রোবটের শব্দ চালু করুন'], muteOff: ['Mute robot', 'রোবটের শব্দ বন্ধ করুন'], mutedBadge: ['Audio muted', 'শব্দ বন্ধ'],
+  langOn: ['Switch to English audio', 'শব্দ ইংরেজিতে করুন'], langOff: ['Switch to Bangla audio', 'শব্দ বাংলায় করুন'],
   emergencyOn: ['End emergency', 'জরুরি অবস্থা শেষ করুন'], emergencyOff: ['Start emergency (test)', 'জরুরি অবস্থা শুরু করুন (পরীক্ষা)'],
   safetyNote: ['Emergency mode directs visitors to the exit. Mute controls narration only.', 'জরুরি মোড দর্শনার্থীকে বের হওয়ার পথে নির্দেশ করে। মিউট শুধু বর্ণনার শব্দ নিয়ন্ত্রণ করে।'],
   commandSent: ['Command sent. The next Hub response confirms the state.', 'নির্দেশ পাঠানো হয়েছে। হাবের পরবর্তী সাড়া অবস্থা নিশ্চিত করবে।'],

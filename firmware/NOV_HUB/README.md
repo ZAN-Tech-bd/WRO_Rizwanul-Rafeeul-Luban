@@ -53,9 +53,15 @@ values 1–6 over the existing ESP-NOW protocol. Updating this catalog does
 
 The robot firmware sends its current station and Nano-confirmed motion state
 over ESP-NOW on channel 1. Flash the robot controller separately to enable
-these reports. Stations 1–6 use tracks 0010–0015, and Jamdani is reserved. The
-robot accepts the current Start and End cards and the legacy control cards.
-Station 0 clears the current artifact.
+these reports. Jamdani is reserved. The robot accepts the current Start and
+End cards and the legacy control cards. Station 0 clears the current artifact.
+
+The admin dashboard's **audio-language switch** (`POST /api/audio/lang`)
+rides the `MSG_AUDIO` broadcast next to the mute bit: English plays the
+robot's base SD-card table (stations `0001`–`0006`, intro `0008`, obstacle
+`0009`, emergency `0010`); Bangla plays base + 10 (`0011`–`0016`, `0018`,
+`0019`, `0020`). The switch is latched here and re-broadcast like the mute,
+so a rebooted robot re-syncs to the selected language within one heartbeat.
 
 ## Physical sensor wiring
 
